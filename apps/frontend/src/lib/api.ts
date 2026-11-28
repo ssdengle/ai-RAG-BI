@@ -110,7 +110,14 @@ export const api = {
   listDocuments: (params: URLSearchParams) =>
     apiFetch<PaginatedDocuments>(`/v1/documents?${params.toString()}`),
   uploadDocument: (form: FormData) =>
-    apiFetch("/v1/documents", { method: "POST", body: form }),
+    apiFetch<{ document_id: string; indexing_status?: string }>("/v1/documents", {
+      method: "POST",
+      body: form,
+    }),
+  indexDocument: (documentId: string) =>
+    apiFetch(`/v1/documents/${documentId}/index`, { method: "POST" }),
+  reindexDocument: (documentId: string) =>
+    apiFetch(`/v1/documents/${documentId}/reindex`, { method: "POST" }),
 
   search: (payload: Record<string, unknown>) =>
     apiFetch<SearchResponse>("/v1/retrieval/search", {

@@ -2,10 +2,11 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { InsightBoard } from "@/components/InsightBoard";
 import { SubTabs } from "@/components/SubTabs";
 import { Badge, Button, Card, ErrorBanner, Input, PageHeader, TextArea } from "@/components/ui";
 import { api } from "@/lib/api";
-import type { CompanyProfile, WorkflowResponse } from "@/lib/types";
+import type { CompanyProfile, ExecutiveBrief, WorkflowResponse } from "@/lib/types";
 
 type Tab = "briefs" | "workflows";
 
@@ -16,7 +17,8 @@ export default function AgentsPage() {
 
   const [topic, setTopic] = useState("");
   const [companyId, setCompanyId] = useState("");
-  const [brief, setBrief] = useState<Record<string, unknown> | null>(null);
+  const [brief, setBrief] = useState<ExecutiveBrief | null>(null);
+  const [briefLoading, setBriefLoading] = useState(false);
 
   const [request, setRequest] = useState("");
   const [wfTopic, setWfTopic] = useState("");
@@ -31,10 +33,13 @@ export default function AgentsPage() {
   async function onBrief(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setBriefLoading(true);
     try {
-      setBrief((await api.executiveBrief({ topic, company_id: companyId || null })) as Record<string, unknown>);
+      setBrief((await api.executiveBrief({ topic, company_id: companyId || null })) as ExecutiveBrief);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Brief failed");
+    } finally {
+      setBriefLoading(false);
     }
   }
 
@@ -96,14 +101,24 @@ export default function AgentsPage() {
                 <label className="field-label">Company ID (optional)</label>
                 <Input value={companyId} onChange={(e) => setCompanyId(e.target.value)} />
               </div>
-              <Button type="submit" variant="primary">Generate brief</Button>
+              <Button type="submit" variant="primary" disabled={briefLoading}>
+                {briefLoading ? "Generating…" : "Generate brief"}
+              </Button>
             </form>
           </Card>
           {brief ? (
-            <Card style={{ marginTop: "1rem" }}>
-              <h3 style={{ marginTop: 0 }}>{String(brief.title || "Executive Brief")}</h3>
-              <p style={{ color: "var(--color-text-muted)", lineHeight: 1.6 }}>{String(brief.summary || "")}</p>
-            </Card>
+            <div style={{ marginTop: "1rem" }}>
+              <InsightBoard
+                title={brief.title || "Executive Brief"}
+                body={brief.summary || ""}
+                keyPoints={brief.key_points || []}
+                citations={brief.citations || []}
+                confidence={brief.confidence}
+                humanReview={brief.human_review_recommended}
+                provider={brief.llm_provider}
+                model={brief.llm_model}
+              />
+            </div>
           ) : null}
         </>
       ) : null}
@@ -131,18 +146,75 @@ export default function AgentsPage() {
               </Button>
             </form>
           </Card>
-          {workflow ? (
-            <Card style={{ marginTop: "1rem" }}>
-              <div className="row" style={{ justifyContent: "space-between" }}>
-                <strong>{workflow.topic}</strong>
-                <Badge tone="info">{workflow.status}</Badge>
-              </div>
-              <p style={{ color: "var(--color-text-muted)" }}>{workflow.workflow_id}</p>
-              <p style={{ fontSize: "0.88rem" }}>Plan: {(workflow.plan || []).join(" → ") || "—"}</p>
-            </Card>
-          ) : null}
+          {workflow ? <WorkflowBoard workflow={workflow} /> : null}
         </>
       ) : null}
     </>
+  );
+}
+
+function WorkflowBoard({ workflow }: { workflow: WorkflowResponse }) {
+  const plan = workflow.plan || [];
+  const completed = new Set(workflow.completed_steps || []);
+  const failed = new Set(workflow.failed_steps || []);
+  const output = workflow.final_output || {};
+  const summary = typeof output.summary === "string" ? output.summary : "";
+  const title = typeof output.title === "string" ? output.title : workflow.topic;
+
+  return (
+    <div className="stack" style={{ marginTop: "1rem" }}>
+      <Card>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <strong>{workflow.topic}</strong>
+          <div className="row">
+            <Badge tone="info">{workflow.status}</Badge>
+            {typeof workflow.confidence === "number" ? (
+              <Badge tone={workflow.confidence >= 0.75 ? "success" : "warning"}>
+                {Math.round(workflow.confidence * 100)}%
+              </Badge>
+            ) : null}
+            {workflow.human_review_required ? <Badge tone="warning">human review</Badge> : null}
+          </div>
+        </div>
+        <p style={{ color: "var(--color-text-muted)", margin: "0.5rem 0 1rem", fontSize: "0.85rem" }}>
+          {workflow.workflow_id}
+        </p>
+        <ol className="workflow-steps">
+          {plan.map((step) => {
+            const state = failed.has(step) ? "failed" : completed.has(step) ? "done" : "pending";
+            return (
+              <li key={step} className={`workflow-step ${state}`}>
+                <span className="workflow-step-dot" />
+                <span>{step.replaceAll("_", " ")}</span>
+                <Badge tone={state === "done" ? "success" : state === "failed" ? "danger" : "info"}>
+                  {state}
+                </Badge>
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+
+      {summary ? (
+        <InsightBoard
+          title={title}
+          body={summary}
+          keyPoints={Array.isArray(output.key_points) ? (output.key_points as string[]) : []}
+          confidence={typeof workflow.confidence === "number" ? workflow.confidence : undefined}
+          humanReview={workflow.human_review_required}
+        />
+      ) : null}
+
+      {workflow.errors && workflow.errors.length > 0 ? (
+        <Card>
+          <h4 className="insight-section-heading">Errors</h4>
+          <ul className="insight-list">
+            {workflow.errors.map((err) => (
+              <li key={err}>{err}</li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </div>
   );
 }

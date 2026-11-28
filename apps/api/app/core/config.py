@@ -131,7 +131,7 @@ class SecuritySettings(_SectionSettings):
     rate_limit_enabled: bool = Field(default=True, validation_alias="SECURITY_RATE_LIMIT_ENABLED")
     rate_limit_requests: int = Field(default=120, validation_alias="SECURITY_RATE_LIMIT_REQUESTS")
     rate_limit_window_seconds: int = Field(default=60, validation_alias="SECURITY_RATE_LIMIT_WINDOW_SECONDS")
-    max_request_body_bytes: int = Field(default=1_048_576, validation_alias="SECURITY_MAX_REQUEST_BODY_BYTES")
+    max_request_body_bytes: int = Field(default=10_485_760, validation_alias="SECURITY_MAX_REQUEST_BODY_BYTES")
     block_prompt_injection: bool = Field(default=True, validation_alias="SECURITY_BLOCK_PROMPT_INJECTION")
 
 
