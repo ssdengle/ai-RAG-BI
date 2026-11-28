@@ -2,9 +2,12 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { InsightBoard } from "@/components/InsightBoard";
+import { SimpleChart } from "@/components/SimpleChart";
 import { SubTabs } from "@/components/SubTabs";
 import { Badge, Button, Card, ErrorBanner, Input, PageHeader, Select, TextArea } from "@/components/ui";
 import { api } from "@/lib/api";
+import { extractChartSlices, pickChartFamily, wantsChart, type ChartSlice } from "@/lib/chartData";
 import type { DocumentSummary, QuestionAnswerResponse, SearchResponse } from "@/lib/types";
 
 type Tab = "documents" | "search" | "ask";
@@ -18,6 +21,7 @@ export default function WorkspacePage() {
   const [search, setSearch] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [indexingId, setIndexingId] = useState<string | null>(null);
 
   // retrieval
   const [query, setQuery] = useState("");
@@ -28,6 +32,7 @@ export default function WorkspacePage() {
   // qa
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<QuestionAnswerResponse | null>(null);
+  const [chartSlices, setChartSlices] = useState<ChartSlice[]>([]);
   const [asking, setAsking] = useState(false);
 
   async function loadDocs() {
@@ -54,13 +59,32 @@ export default function WorkspacePage() {
     try {
       const form = new FormData();
       form.append("file", file);
-      await api.uploadDocument(form);
+      const uploaded = await api.uploadDocument(form);
       setFile(null);
+      if (uploaded.document_id) {
+        setIndexingId(uploaded.document_id);
+        await api.indexDocument(uploaded.document_id);
+      }
       await loadDocs();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+      setIndexingId(null);
+    }
+  }
+
+  async function onIndex(documentId: string, reindex = false) {
+    setIndexingId(documentId);
+    setError("");
+    try {
+      if (reindex) await api.reindexDocument(documentId);
+      else await api.indexDocument(documentId);
+      await loadDocs();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Indexing failed");
+    } finally {
+      setIndexingId(null);
     }
   }
 
@@ -81,8 +105,25 @@ export default function WorkspacePage() {
     e.preventDefault();
     setAsking(true);
     setError("");
+    setChartSlices([]);
     try {
-      setAnswer(await api.ask({ query: question, mode: "hybrid", top_k: 5 }));
+      const qa = await api.ask({ query: question, mode: "hybrid", top_k: 8 });
+      setAnswer(qa);
+
+      if (wantsChart(question)) {
+        const search = await api.search({
+          query: `${question} net sales by category product segment region`,
+          mode: "hybrid",
+          top_k: 8,
+          filters: {},
+        });
+        const texts = [
+          qa.answer,
+          ...(qa.citations || []).map((c) => c.snippet),
+          ...(search.chunks || []).map((c) => c.text),
+        ];
+        setChartSlices(pickChartFamily(extractChartSlices(texts), question));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Q&A failed");
     } finally {
@@ -129,15 +170,35 @@ export default function WorkspacePage() {
                   <th>Status</th>
                   <th>Chunks</th>
                   <th>Company</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {docs.map((doc) => (
                   <tr key={doc.document_id}>
                     <td>{doc.title || doc.filename}</td>
-                    <td><Badge tone="info">{doc.indexing_status}</Badge></td>
+                    <td>
+                      <Badge tone={doc.indexing_status === "indexed" ? "success" : "info"}>
+                        {doc.indexing_status}
+                      </Badge>
+                    </td>
                     <td>{doc.chunk_count}</td>
                     <td>{doc.company || "—"}</td>
+                    <td>
+                      <Button
+                        type="button"
+                        disabled={indexingId === doc.document_id}
+                        onClick={() =>
+                          onIndex(doc.document_id, doc.indexing_status === "indexed")
+                        }
+                      >
+                        {indexingId === doc.document_id
+                          ? "Indexing…"
+                          : doc.indexing_status === "indexed"
+                            ? "Reindex"
+                            : "Index"}
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -203,11 +264,23 @@ export default function WorkspacePage() {
           {question ? <div className="chat-bubble user">{question}</div> : null}
           {answer ? (
             <div className="stack">
-              <div className="chat-bubble assistant">{answer.answer}</div>
-              <div className="row">
-                <Badge tone="success">{Math.round(answer.confidence * 100)}% confidence</Badge>
-                {answer.llm_provider ? <Badge tone="info">{answer.llm_provider}</Badge> : null}
-              </div>
+              <InsightBoard
+                title="Answer"
+                body={answer.answer}
+                citations={answer.citations || []}
+                confidence={answer.confidence}
+                provider={answer.llm_provider}
+              />
+              {chartSlices.length > 0 ? (
+                <SimpleChart title="Breakdown" slices={chartSlices} unit="$" />
+              ) : wantsChart(question) ? (
+                <Card>
+                  <p style={{ margin: 0, color: "var(--color-text-muted)" }}>
+                    No numeric category/region breakdown found in retrieved chunks for a chart.
+                    Try: “Apple net sales by product category with a pie chart”.
+                  </p>
+                </Card>
+              ) : null}
             </div>
           ) : null}
         </>

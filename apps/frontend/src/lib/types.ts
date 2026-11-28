@@ -90,6 +90,20 @@ export interface CompanyProfile {
   industry?: string | null;
 }
 
+export interface ExecutiveBrief {
+  title: string;
+  summary: string;
+  key_points: string[];
+  citations: Citation[];
+  confidence: number;
+  human_review_recommended: boolean;
+  llm_provider?: string | null;
+  llm_model?: string | null;
+  company_id?: string | null;
+  company_name?: string | null;
+  topic: string;
+}
+
 export interface WorkflowResponse {
   workflow_id: string;
   topic: string;
@@ -97,4 +111,8 @@ export interface WorkflowResponse {
   plan?: string[];
   completed_steps?: string[];
   failed_steps?: string[];
+  confidence?: number;
+  human_review_required?: boolean;
+  final_output?: Record<string, unknown> | null;
+  errors?: string[];
 }
