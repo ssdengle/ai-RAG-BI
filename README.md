@@ -15,7 +15,8 @@ Production-quality portfolio project built using the approved architecture:
 | Sprint | Scope | Status |
 |--------|-------|--------|
 | 1–6 | Backend API, RAG, BI, workflows, evaluation, auth, RBAC | Complete |
-| 7 | Streamlit enterprise dashboard | Complete |
+| 7 | Streamlit enterprise dashboard | Complete (legacy) |
+| 7b | Next.js + React frontend | Complete |
 | 8 | Deployment hardening and portfolio polish | Planned |
 
 ## Repository Layout
@@ -23,7 +24,8 @@ Production-quality portfolio project built using the approved architecture:
 ```text
 apps/
   api/         FastAPI service
-  web/         Streamlit frontend (Sprint 7)
+  frontend/    Next.js + React UI (primary)
+  web/         Streamlit frontend (legacy Sprint 7)
   worker/      Background worker service (planned)
   scheduler/   Scheduled job service (planned)
 libs/
@@ -43,7 +45,7 @@ docker compose up --build
 
 | Service | URL |
 |---------|-----|
-| Streamlit dashboard | http://localhost:8501 |
+| Next.js dashboard | http://localhost:3000 |
 | FastAPI docs | http://localhost:8000/docs |
 | API health | http://localhost:8000/v1/health/ready |
 | Prometheus metrics | http://localhost:8000/metrics |
@@ -56,13 +58,24 @@ docker compose exec api alembic upgrade head
 
 ## Running the Frontend Locally (without Docker)
 
+Next.js (recommended):
+
+```bash
+cd apps/frontend
+cp .env.local.example .env.local
+npm install
+npm run dev
+```
+
+Open http://localhost:3000 — ensure the API is running on port 8000.
+
+Legacy Streamlit UI:
+
 ```bash
 pip install .
 export API_BASE_URL=http://localhost:8000
 streamlit run apps/web/streamlit_app/app.py
 ```
-
-Ensure the API is running separately on port 8000.
 
 ## Logging In
 
@@ -106,19 +119,17 @@ Role permissions mirror backend RBAC. Viewers have read-only access; analysts ca
 ## Frontend Architecture
 
 ```text
-Streamlit UI (apps/web/streamlit_app/)
+Next.js UI (apps/frontend/)
     │
-    ├── pages/           Route modules (Dashboard, KB, BI, …)
-    ├── components/      Reusable UI widgets (layout, citations, auth)
-    ├── view_models/     Presentation models derived from API responses
-    ├── api_client/      Typed HTTP client (JWT, retries, error mapping)
-    └── utils/           Session state, JWT claims, role helpers
+    ├── src/app/              App Router pages (dashboard, knowledge, qa, …)
+    ├── src/components/       Header, auth provider, UI primitives
+    └── src/lib/              API client, auth/JWT, RBAC nav
             │
             ▼
     FastAPI REST API (apps/api/) — all business logic stays on the backend
 ```
 
-The frontend never imports repositories or services. Every operation calls existing `/v1/` REST endpoints.
+The frontend never imports repositories or services. Every operation calls existing `/v1/` REST endpoints with JWT bearer auth.
 
 ## Example Screenshots
 

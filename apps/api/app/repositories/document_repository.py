@@ -240,6 +240,7 @@ class DocumentRepository:
         document.indexing_status = IndexingStatus.INDEXING.value
         document.indexing_error = None
         await session.flush()
+        await session.refresh(document)
         return self._to_persisted_document(document)
 
     async def mark_indexing_failed(
@@ -253,6 +254,7 @@ class DocumentRepository:
         document.indexing_status = IndexingStatus.FAILED.value
         document.indexing_error = error_message
         await session.flush()
+        await session.refresh(document)
         return self._to_persisted_document(document)
 
     async def clear_embeddings(self, session: AsyncSession, document_id: str) -> None:
@@ -305,6 +307,7 @@ class DocumentRepository:
         document.indexed_at = indexed_at
 
         await session.flush()
+        await session.refresh(document)
         return self._to_persisted_document(document)
 
     async def replace_document_chunks(
@@ -328,6 +331,7 @@ class DocumentRepository:
         document.embedding_model = None
         document.embedding_dimensions = None
         await session.flush()
+        await session.refresh(document)
         return self._to_persisted_document(document)
 
     @staticmethod

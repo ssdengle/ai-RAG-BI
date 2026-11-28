@@ -12,11 +12,11 @@ from apps.api.app.rag.llm import ChatCompletionProvider
 def build_chat_provider(settings: Settings) -> ChatCompletionProvider:
     provider_name = settings.llm.provider.lower().strip()
 
-    if provider_name == "openai":
+    if provider_name in {"openai", "xai", "grok"}:
         provider: ChatCompletionProvider = OpenAIChatProvider(settings.llm)
     else:
         raise ConfigurationError(
-            f"Unsupported chat provider '{settings.llm.provider}'.",
+            f"Unsupported chat provider '{settings.llm.provider}'. Use openai, xai, or grok.",
             code="unsupported_chat_provider",
         )
 

@@ -95,6 +95,8 @@ class LLMSettings(_SectionSettings):
     api_key: Optional[SecretStr] = Field(default=None, validation_alias="LLM_API_KEY")
     base_url: Optional[str] = Field(default=None, validation_alias="LLM_BASE_URL")
     timeout_seconds: int = Field(default=30, validation_alias="LLM_TIMEOUT_SECONDS")
+    # Optional override so chat can use xAI while embeddings use local/openai.
+    embedding_provider: Optional[str] = Field(default=None, validation_alias="LLM_EMBEDDING_PROVIDER")
     embedding_model: str = Field(
         default="text-embedding-3-small",
         validation_alias="LLM_EMBEDDING_MODEL",

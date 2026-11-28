@@ -35,7 +35,7 @@ def _embedding_to_dict(result: EmbeddingBatchResult) -> dict:
         "dimensions": result.dimensions,
         "usage": {
             "prompt_tokens": result.usage.prompt_tokens,
-            "total_tokens": result.usage.total_tokens,
+            "total_cost_usd": result.usage.total_cost_usd,
         },
     }
 
@@ -51,6 +51,6 @@ def _embedding_from_dict(payload: dict) -> EmbeddingBatchResult:
         dimensions=payload["dimensions"],
         usage=EmbeddingBatchUsage(
             prompt_tokens=usage_payload.get("prompt_tokens"),
-            total_tokens=usage_payload.get("total_tokens"),
+            total_cost_usd=usage_payload.get("total_cost_usd"),
         ),
     )

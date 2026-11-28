@@ -28,5 +28,10 @@ Thumbs.db
 # Streamlit
 .streamlit/secrets.toml
 
+# Next.js frontend
+apps/frontend/node_modules/
+apps/frontend/.next/
+apps/frontend/out/
+
 # Local data
 *.sqlite3

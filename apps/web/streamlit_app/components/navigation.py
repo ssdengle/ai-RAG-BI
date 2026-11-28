@@ -1,16 +1,36 @@
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 
 import streamlit as st
 
-from apps.web.streamlit_app.components.badges import role_badge
-from apps.web.streamlit_app.components.ui import escape, html_block, icon
-from apps.web.streamlit_app.utils.roles import ROLE_LABELS, UserRole, visible_nav_groups
+from apps.web.streamlit_app.components.ui import escape, html_block
+from apps.web.streamlit_app.utils.roles import visible_nav_items
 from apps.web.streamlit_app.utils.session import get_api_client, get_current_role, get_current_user, logout
 
 
-APP_VERSION = "0.1.0"
+HOME_PAGE = "pages/01_Dashboard.py"
+
+TAB_LABELS = {
+    "Dashboard": "Home",
+    "Monitoring": "Monitoring",
+    "Knowledge Base": "Knowledge",
+    "Retrieval": "Retrieval",
+    "Question Answering": "Q&A",
+    "Business Intelligence": "BI",
+    "Workflow Center": "Workflows",
+    "Evaluation": "Evaluation",
+    "Administration": "Admin",
+}
+
+
+def _page_href(page: str) -> str:
+    """Map Streamlit page path to URL slug, e.g. pages/01_Dashboard.py -> ./Dashboard."""
+    stem = Path(page).stem
+    slug = re.sub(r"^\d+_", "", stem)
+    return f"./{slug}"
 
 
 def _fetch_health_status() -> str:
@@ -21,56 +41,56 @@ def _fetch_health_status() -> str:
         return "unknown"
 
 
+def handle_logout_query() -> None:
+    if st.query_params.get("logout") == "1":
+        logout()
+        st.query_params.clear()
+        st.switch_page("app.py")
+
+
 def render_sidebar_navigation(*, active_page: str | None = None) -> None:
+    """Backward-compatible alias — top navigation is the primary chrome."""
+    render_top_navigation(active_page=active_page)
+
+
+def render_top_navigation(*, active_page: str | None = None) -> None:
+    handle_logout_query()
+
     user = get_current_user()
     role = get_current_role()
     environment = os.getenv("APP_ENV", "development")
     health = _fetch_health_status()
+    username = user.get("username", "unknown")
+    items = visible_nav_items(role)
+    health_tone = "ok" if health.lower() in {"ok", "healthy"} else "degraded"
+
+    nav_links = []
+    for item in items:
+        label = TAB_LABELS.get(item["label"], item["label"]).upper()
+        href = _page_href(item["page"])
+        active = " active" if active_page == item["page"] else ""
+        nav_links.append(
+            f'<a class="nexus-nav-link{active}" href="{href}">{escape(label)}</a>'
+        )
 
     html_block(
         f"""
-        <div class="sidebar-brand-block">
-            <div class="sidebar-logo">
-                <div class="sidebar-logo-mark">NX</div>
-                <div>
-                    <div class="sidebar-logo-text">Nexus AI</div>
-                    <div class="sidebar-logo-sub">Enterprise Platform</div>
-                </div>
+        <div class="nexus-fixed-header">
+          <div class="nexus-header-inner">
+            <nav class="nexus-header-nav">
+              {"".join(nav_links)}
+            </nav>
+            <a class="nexus-fixed-brand" href="{_page_href(HOME_PAGE)}" title="Go to home">Nexus AI</a>
+            <div class="nexus-header-right">
+              <span class="nexus-header-meta">{escape(username)} · {escape(role.value)}</span>
+              <span class="status-dot {health_tone}"></span>
+              <span class="nexus-header-meta">{escape(environment)}</span>
+              <a class="nexus-header-cta" href="?logout=1">Sign out</a>
             </div>
-            <div class="sidebar-user">Signed in as <strong>{escape(user.get("username", "unknown"))}</strong></div>
-            <div style="margin-top:0.5rem;display:flex;flex-wrap:wrap;gap:0.35rem;">
-                {role_badge(role.value)}
-                <span class="badge badge-neutral">{escape(environment)}</span>
-                <span class="badge badge-neutral">v{escape(APP_VERSION)}</span>
-            </div>
+          </div>
         </div>
         """
     )
-
-    for group in visible_nav_groups(role):
-        st.sidebar.markdown(f'<div class="sidebar-nav-group">{escape(group["label"])}</div>', unsafe_allow_html=True)
-        for item in group["items"]:
-            label = item["label"]
-            if active_page and item["page"] == active_page:
-                st.sidebar.markdown(f"**→ {label}**")
-            else:
-                st.sidebar.page_link(item["page"], label=label)
-
-    dot_class = "ok" if health.lower() in {"ok", "healthy"} else "degraded"
-    st.sidebar.markdown(
-        f"""
-        <div class="sidebar-status">
-            <span class="status-dot {dot_class}"></span>
-            System {escape(health)}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.sidebar.markdown("<div style='height:1rem;'></div>", unsafe_allow_html=True)
-    if st.sidebar.button(f"Sign out", use_container_width=True, type="primary"):
-        logout()
-        st.rerun()
 
 
 def require_permission(permission: str) -> bool:
@@ -81,3 +101,4 @@ def require_permission(permission: str) -> bool:
         return True
     st.warning("You do not have permission to access this section.")
     return False
+

@@ -10,7 +10,7 @@ COPY pyproject.toml README.md ./
 COPY apps ./apps
 COPY libs ./libs
 
-RUN pip install --upgrade pip && pip install .
+RUN pip install --upgrade pip && pip install -e .
 
 EXPOSE 8000
 

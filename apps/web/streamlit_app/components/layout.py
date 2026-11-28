@@ -10,7 +10,7 @@ def apply_page_config(title: str) -> None:
         page_title=f"{title} | Nexus AI Platform",
         page_icon="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%233b82f6' rx='20' width='100' height='100'/></svg>",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
 
 
