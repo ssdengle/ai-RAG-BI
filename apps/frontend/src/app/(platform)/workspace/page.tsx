@@ -24,13 +24,15 @@ export default function WorkspacePage() {
   const [indexingId, setIndexingId] = useState<string | null>(null);
 
   // retrieval
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState("Apple net sales by product and region");
   const [mode, setMode] = useState("hybrid");
   const [result, setResult] = useState<SearchResponse | null>(null);
   const [searching, setSearching] = useState(false);
 
   // qa
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(
+    "Apple net sales by product category with a pie chart",
+  );
   const [answer, setAnswer] = useState<QuestionAnswerResponse | null>(null);
   const [chartSlices, setChartSlices] = useState<ChartSlice[]>([]);
   const [asking, setAsking] = useState(false);

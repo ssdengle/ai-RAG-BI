@@ -37,6 +37,7 @@ export function Header({ health = "unknown" }: { health?: string }) {
         </Link>
 
         <div className="nexus-header-right">
+          {session.demo ? <span className="demo-pill">Demo</span> : null}
           <span className="nexus-header-meta">
             {session.username} · {ROLE_LABELS[session.role]}
           </span>

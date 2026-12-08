@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 
 import { api } from "@/lib/api";
 import { clearSession, loadSession, saveSession, sessionFromTokens } from "@/lib/auth";
+import { demoSession } from "@/lib/demo";
 import type { AuthSession } from "@/lib/types";
 
 interface AuthContextValue {
   session: AuthSession | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<void>;
+  enterDemo: () => void;
   logout: () => void;
 }
 
@@ -34,6 +36,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.push("/dashboard");
   }, [router]);
 
+  const enterDemo = useCallback(() => {
+    const next = demoSession();
+    saveSession(next);
+    setSession(next);
+    router.push("/dashboard");
+  }, [router]);
+
   const logout = useCallback(() => {
     clearSession();
     setSession(null);
@@ -41,8 +50,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo(
-    () => ({ session, loading, login, logout }),
-    [session, loading, login, logout],
+    () => ({ session, loading, login, enterDemo, logout }),
+    [session, loading, login, enterDemo, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

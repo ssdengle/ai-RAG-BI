@@ -159,7 +159,9 @@ export default function OpsPage() {
           <Card>
             <strong>API</strong>
             <p style={{ color: "var(--color-text-muted)" }}>
-              {process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"}
+              {session?.demo
+                ? "Demo mode — sample data, API not required"
+                : process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"}
             </p>
           </Card>
         </div>

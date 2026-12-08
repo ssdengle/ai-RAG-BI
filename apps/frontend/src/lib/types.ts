@@ -13,6 +13,8 @@ export interface AuthSession {
   username: string;
   role: UserRole;
   userId?: string;
+  /** Local sample data. No API calls are made. */
+  demo?: boolean;
 }
 
 export interface HealthReady {

@@ -1,4 +1,5 @@
 import { clearSession, loadSession, saveSession, sessionFromTokens } from "./auth";
+import { demoFetch, demoMetricsText, isDemoMode } from "./demo";
 import type {
   CompanyProfile,
   HealthLive,
@@ -47,6 +48,10 @@ export async function apiFetch<T>(
   options: RequestInit = {},
   config: FetchConfig = {},
 ): Promise<T> {
+  if (isDemoMode()) {
+    return demoFetch<T>(path, options);
+  }
+
   const auth = config.auth ?? true;
   const retry = config.retry ?? true;
   const headers = new Headers(options.headers || {});
@@ -170,6 +175,7 @@ export const api = {
   getEvaluationReport: (runId: string) => apiFetch(`/v1/evaluation/runs/${runId}/report`),
 
   metricsText: async () => {
+    if (isDemoMode()) return demoMetricsText();
     const session = loadSession();
     const res = await fetch(`${API_BASE}/metrics`, {
       headers: session?.accessToken

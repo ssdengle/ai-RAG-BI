@@ -7,7 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { Button, ErrorBanner, Input } from "@/components/ui";
 
 export default function LoginPage() {
-  const { session, loading, login } = useAuth();
+  const { session, loading, login, enterDemo } = useAuth();
   const router = useRouter();
   const [username, setUsername] = useState("analyst");
   const [password, setPassword] = useState("change-me");
@@ -53,6 +53,13 @@ export default function LoginPage() {
         <Button type="submit" variant="primary" disabled={submitting}>
           {submitting ? "Signing in…" : "Sign in"}
         </Button>
+        <div className="login-divider">or</div>
+        <Button type="button" onClick={enterDemo}>
+          Continue in demo mode
+        </Button>
+        <p className="login-hint">
+          Sample companies, documents, search, and answers. No API required.
+        </p>
       </form>
     </div>
   );

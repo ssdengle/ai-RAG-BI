@@ -15,14 +15,16 @@ export default function AgentsPage() {
   const [error, setError] = useState("");
   const [companies, setCompanies] = useState<CompanyProfile[]>([]);
 
-  const [topic, setTopic] = useState("");
-  const [companyId, setCompanyId] = useState("");
+  const [topic, setTopic] = useState("Competitive position versus cloud peers");
+  const [companyId, setCompanyId] = useState("co-apple");
   const [brief, setBrief] = useState<ExecutiveBrief | null>(null);
   const [briefLoading, setBriefLoading] = useState(false);
 
-  const [request, setRequest] = useState("");
-  const [wfTopic, setWfTopic] = useState("");
-  const [wfCompanyId, setWfCompanyId] = useState("");
+  const [request, setRequest] = useState(
+    "Compare Apple product mix to cloud peers and flag risks.",
+  );
+  const [wfTopic, setWfTopic] = useState("Apple competitive brief");
+  const [wfCompanyId, setWfCompanyId] = useState("co-apple");
   const [workflow, setWorkflow] = useState<WorkflowResponse | null>(null);
   const [loading, setLoading] = useState(false);
 
